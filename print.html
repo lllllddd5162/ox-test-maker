@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>OX 테스트</title>
+<style>
+@page { size: A4 portrait; margin: 0; }
+@media print {
+  html, body { margin:0; padding:0; background:#fff !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .no-print { display:none !important; }
+  .page { width:210mm; height:297mm; padding:14mm 16mm; margin:0; page-break-after:always; break-after:page; box-shadow:none !important; border:none !important; border-radius:0 !important; overflow:hidden; }
+  .page:last-child { page-break-after:auto; break-after:auto; }
+  .ox-btn { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .answer-wrap { display:none !important; }
+  .question-item { break-inside:avoid; }
+  .section-header { break-after:avoid; }
+}
+*, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+html, body { font-family:'Malgun Gothic','맑은 고딕','Apple SD Gothic Neo',sans-serif; background:#c8c8c8; color:#1a1a1a; }
+.no-print { position:sticky; top:0; z-index:100; background:#fff; border-bottom:1px solid #ddd; padding:10px 20px; display:flex; gap:10px; align-items:center; justify-content:center; }
+.no-print button { display:flex; align-items:center; gap:7px; padding:8px 18px; border:1.5px solid #d0d0d0; border-radius:7px; font-size:13px; font-weight:600; cursor:pointer; font-family:inherit; background:#fff; color:#333; transition:background 0.15s; }
+.no-print button:hover { background:#f5f5f5; }
+.btn-answer { background:#222 !important; color:#fff !important; border-color:#222 !important; }
+.pages-wrap { display:flex; flex-direction:column; align-items:center; gap:16px; padding:24px 0 48px; }
+.page { width:210mm; height:297mm; max-width:100%; background:#fff; box-shadow:0 4px 24px rgba(0,0,0,0.18); border-radius:2px; overflow:hidden; padding:14mm 16mm; display:flex; flex-direction:column; }
+.header { border-bottom:3px solid #111; padding-bottom:11px; flex-shrink:0; }
+.header-top { display:flex; align-items:baseline; justify-content:space-between; margin-bottom:9px; }
+.header h1 { font-size:20px; font-weight:800; letter-spacing:5px; color:#111; }
+.header-meta { font-size:10px; color:#444; }
+.meta-fields { display:grid; grid-template-columns:2fr 2fr 1fr 1fr; border:1px solid #999; }
+.meta-cell { padding:5px 9px; border-right:1px solid #999; }
+.meta-cell:last-child { border-right:none; }
+.meta-cell .lbl { font-size:7.5px; color:#555; letter-spacing:1px; font-weight:700; text-transform:uppercase; margin-bottom:3px; }
+.meta-cell .fline { border-bottom:1px solid #888; height:13px; }
+.guide { background:#ebebeb; border-bottom:1px solid #bbb; padding:5px 0; font-size:9.5px; color:#333; display:flex; gap:16px; flex-shrink:0; }
+.guide span::before { content:"· "; }
+.section-header { background:#e8e8e8; border-top:1px solid #bbb; border-bottom:1px solid #bbb; padding:5px 0; display:flex; justify-content:space-between; align-items:center; flex-shrink:0; margin-top:4px; }
+.stitle { font-size:9.5px; font-weight:700; color:#222; letter-spacing:0.8px; text-transform:uppercase; }
+.srange { font-size:9px; color:#555; }
+.question-item { display:flex; align-items:center; gap:8px; border-bottom:1px solid #ddd; padding:5.5px 0; min-height:38px; }
+.question-item:last-child { border-bottom:none; }
+.q-num { font-size:9.5px; font-weight:700; color:#888; width:18px; flex-shrink:0; text-align:right; }
+.q-text { flex:1; font-size:11px; line-height:1.55; color:#1a1a1a; word-break:keep-all; }
+.q-answer { display:flex; gap:6px; flex-shrink:0; align-items:center; }
+.ox-btn { width:34px; height:34px; border-radius:50%; border:1.8px solid #999; background:#fff; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:800; color:#aaa; flex-shrink:0; transition:background 0.15s, border-color 0.15s, color 0.15s; }
+.show-answers .ox-btn.co { background:#111; border-color:#111; color:#fff; }
+.show-answers .ox-btn.cx { background:#fff; border-color:#111; color:#111; }
+.footer { border-top:2px solid #111; padding:8px 0 0; display:flex; justify-content:flex-end; gap:24px; margin-top:auto; flex-shrink:0; }
+.score-field { display:flex; align-items:center; gap:8px; font-size:10.5px; color:#333; font-weight:600; }
+.score-line { width:64px; border-bottom:1.5px solid #777; height:18px; }
+.page-num {
+  text-align:center; font-size:8.5px; color:#777; letter-spacing:1px;
+  flex-shrink:0;
+  margin-top:auto;
+  padding-top:6px;
+  border-top:1px solid #eee;
+}
+.answer-wrap { display:none; margin-top:10px; border-top:1.5px dashed #999; padding-top:12px; }
+.answer-wrap.visible { display:block; }
+.answer-title { font-size:9px; font-weight:700; color:#555; letter-spacing:2px; text-transform:uppercase; margin-bottom:8px; }
+.ans-grid { display:grid; grid-template-columns:repeat(10,1fr); gap:3px; }
+.ans-cell { background:#f0f0f0; border:1px solid #ccc; border-radius:3px; padding:4px 2px; text-align:center; }
+.ans-n { font-size:8px; color:#777; margin-bottom:1px; }
+.ans-v { font-size:11px; font-weight:800; line-height:1; }
+.ans-v.o { color:#111; }
+.ans-v.x { color:#555; }
+
+.error-box{
+  max-width:600px;margin:60px auto;background:#fff;border:1px solid #ccc;border-radius:6px;
+  padding:30px;text-align:center;font-size:13px;line-height:1.8;color:#333;
+}
+.error-box a{color:#111;font-weight:700;text-decoration:underline;}
+</style>
+</head>
+<body>
+<div class="no-print">
+  <button id="btnPdf" onclick="downloadPdf()">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+    PDF 다운로드
+  </button>
+  <button class="btn-answer" onclick="toggleAnswers()">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+    정답 보기 / 숨기기
+  </button>
+  <button class="ghost-back" onclick="window.close()" style="border-color:#d0d0d0;">창 닫기</button>
+</div>
+
+<div id="mainSheet">
+<div class="pages-wrap" id="pagesWrap"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+/* ============================================================
+   print.js (inline)
+   - sessionStorage("ox_generated_test") 데이터를 읽어
+     업로드된 양식과 동일한 구조로 페이지를 동적 생성
+   - 한 페이지당 들어갈 문항 수를 추정해 자동으로 .page 분할
+   ============================================================ */
+
+const ROWS_PER_PAGE_FIRST = 16;  // 헤더 포함 1페이지 예상 문항 수
+const ROWS_PER_PAGE_REST  = 21;  // 이후 페이지 예상 문항 수
+const ANS_COLS = 10;
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function loadTest() {
+  const raw = sessionStorage.getItem("ox_generated_test");
+  if (!raw) return null;
+  try { return JSON.parse(raw); } catch (e) { return null; }
+}
+
+function buildFlatQuestions(payload) {
+  // sections: [{ unitName, questions: [...] }]
+  // 각 문항에 unitName, sectionStart 여부, 전체 번호를 부여
+  const flat = [];
+  payload.sections.forEach(sec => {
+    sec.questions.forEach((q, idx) => {
+      flat.push({
+        ...q,
+        unitName: sec.unitName,
+        isSectionStart: idx === 0
+      });
+    });
+  });
+  flat.forEach((q, i) => q.num = i + 1);
+  return flat;
+}
+
+function paginate(flat) {
+  // 섹션 헤더가 차지하는 공간을 고려해, 섹션 시작 문항은 1줄 더 차지한다고 가정
+  const pages = [];
+  let current = [];
+  let limit = ROWS_PER_PAGE_FIRST;
+  let usedSlots = 0;
+
+  flat.forEach(q => {
+    const cost = q.isSectionStart ? 2 : 1;
+    if (usedSlots + cost > limit) {
+      pages.push(current);
+      current = [];
+      usedSlots = 0;
+      limit = ROWS_PER_PAGE_REST;
+    }
+    current.push(q);
+    usedSlots += cost;
+  });
+  if (current.length) pages.push(current);
+  return pages;
+}
+
+function groupBySection(pageQuestions) {
+  // 페이지 내에서 연속된 같은 unitName을 섹션으로 묶되,
+  // isSectionStart=true 인 지점마다 새 섹션 헤더 출력
+  const groups = [];
+  let cur = null;
+  pageQuestions.forEach(q => {
+    if (q.isSectionStart || !cur || cur.unitName !== q.unitName) {
+      cur = { unitName: q.unitName, items: [], showHeader: true };
+      groups.push(cur);
+    }
+    cur.items.push(q);
+  });
+  return groups;
+}
+
+function renderQuestionItem(q) {
+  return `
+  <div class="question-item">
+    <span class="q-num">${q.num}</span>
+    <span class="q-text">${escapeHtml(q.text)}</span>
+    <span class="q-answer">
+      <span class="ox-btn ${q.answer === "O" ? "co" : ""}">O</span>
+      <span class="ox-btn ${q.answer === "X" ? "cx" : ""}">X</span>
+    </span>
+  </div>`;
+}
+
+function renderSectionHeader(unitName, items) {
+  const first = items[0].num;
+  const last = items[items.length - 1].num;
+  const range = first === last ? `${first}번` : `${first} – ${last}번`;
+  return `
+  <div class="section-header">
+    <span class="stitle">${escapeHtml(unitName)}</span>
+    <span class="srange">${range}</span>
+  </div>`;
+}
+
+function renderAnswerGrid(flat) {
+  let cells = "";
+  flat.forEach(q => {
+    cells += `
+      <div class="ans-cell">
+        <div class="ans-n">${q.num}</div>
+        <div class="ans-v ${q.answer === "O" ? "o" : "x"}">${q.answer}</div>
+      </div>`;
+  });
+  return `
+  <div class="answer-wrap" id="answerWrap">
+    <div class="answer-title">정답</div>
+    <div class="ans-grid" style="grid-template-columns:repeat(${ANS_COLS},1fr)">
+      ${cells}
+    </div>
+  </div>`;
+}
+
+function renderPage(payload, pageQuestions, isLast, flatAll, pageIndex) {
+  const groups = groupBySection(pageQuestions);
+
+  let bodyHtml = "";
+  groups.forEach(g => {
+    bodyHtml += renderSectionHeader(g.unitName, g.items);
+    g.items.forEach(q => bodyHtml += renderQuestionItem(q));
+  });
+
+  let headerHtml = "";
+  if (pageIndex === 0) {
+    headerHtml = `
+    <div class="header">
+      <div class="header-top">
+        <h1>${escapeHtml(payload.title)}</h1>
+        <span class="header-meta">${escapeHtml(payload.meta)}</span>
+      </div>
+      <div class="meta-fields">
+        <div class="meta-cell"><div class="lbl">학교</div><div class="fline"></div></div>
+        <div class="meta-cell"><div class="lbl">이름</div><div class="fline"></div></div>
+        <div class="meta-cell"><div class="lbl">맞은 문제</div><div class="fline"></div></div>
+        <div class="meta-cell"><div class="lbl">틀린 문제</div><div class="fline"></div></div>
+      </div>
+    </div>
+    <div class="guide"><span>각 문항을 읽고 O 또는 X에 표시하세요</span><span>총 ${flatAll.length}문항</span></div>`;
+  }
+
+  let footerHtml = "";
+  if (isLast) {
+    footerHtml = renderAnswerGrid(flatAll);
+  }
+
+  return `
+  <div class="page">
+    ${headerHtml}
+    ${bodyHtml}
+    ${footerHtml}
+    <div class="page-num"></div>
+  </div>`;
+}
+
+function render() {
+  const payload = loadTest();
+  const wrap = document.getElementById("pagesWrap");
+
+  if (!payload || !payload.sections || payload.sections.length === 0) {
+    wrap.innerHTML = `
+      <div class="error-box">
+        표시할 시험지 데이터가 없습니다.<br>
+        <a href="index.html">메인 화면으로 돌아가</a> 시험지를 다시 생성해주세요.
+      </div>`;
+    document.getElementById("btnPdf").style.display = "none";
+    document.querySelector(".btn-answer").style.display = "none";
+    return;
+  }
+
+  const flat = buildFlatQuestions(payload);
+  const pages = paginate(flat);
+
+  let html = "";
+  pages.forEach((pageQuestions, idx) => {
+    html += renderPage(payload, pageQuestions, idx === pages.length - 1, flat, idx);
+  });
+  wrap.innerHTML = html;
+
+  // page numbers
+  const nums = document.querySelectorAll('.page-num');
+  const total = nums.length;
+  nums.forEach((el, i) => { el.textContent = (i + 1) + ' / ' + total; });
+}
+
+function toggleAnswers() {
+  document.getElementById('mainSheet').classList.toggle('show-answers');
+  const aw = document.getElementById('answerWrap');
+  if (aw) aw.classList.toggle('visible');
+}
+
+async function downloadPdf() {
+  const btn = document.getElementById('btnPdf');
+  btn.textContent = '생성 중...';
+  btn.disabled = true;
+  const sheet = document.getElementById('mainSheet');
+  const wasShowing = sheet.classList.contains('show-answers');
+  sheet.classList.remove('show-answers');
+  const aw = document.getElementById('answerWrap');
+  if (aw) aw.classList.remove('visible');
+
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+  const pages = document.querySelectorAll('.page');
+  for (let i = 0; i < pages.length; i++) {
+    const canvas = await html2canvas(pages[i], { scale: 2, useCORS: true, scrollX: 0, scrollY: -window.scrollY, width: pages[i].offsetWidth, height: pages[i].offsetHeight });
+    const imgData = canvas.toDataURL('image/jpeg', 0.98);
+    const pdfW = 210;
+    const pdfH = (canvas.height / canvas.width) * pdfW;
+    if (i > 0) pdf.addPage([pdfW, pdfH], 'portrait');
+    pdf.addImage(imgData, 'JPEG', 0, 0, pdfW, pdfH);
+  }
+
+  const payload = loadTest();
+  const filename = (payload && payload.title ? payload.title : 'OX테스트').replace(/[\\/:*?"<>|]/g, '') + '.pdf';
+  pdf.save(filename);
+
+  if (wasShowing) {
+    sheet.classList.add('show-answers');
+    if (aw) aw.classList.add('visible');
+  }
+  btn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> PDF 다운로드`;
+  btn.disabled = false;
+}
+
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OX 시험지 메이커 · 통합과학</title>
+<style>
+:root{
+  --ink:#111;
+  --line:#cfcfcf;
+  --line-strong:#999;
+  --bg:#f4f4f2;
+  --panel:#fff;
+  --accent:#111;
+  --muted:#777;
+  --o-color:#1a1a1a;
+  --x-color:#666;
+  --radius:3px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html,body{font-family:'Malgun Gothic','맑은 고딕','Apple SD Gothic Neo',sans-serif;background:var(--bg);color:var(--ink);}
+body{min-height:100vh;}
+
+/* ===== App Shell ===== */
+.app{display:flex;flex-direction:column;min-height:100vh;}
+
+.topbar{
+  background:var(--panel);
+  border-bottom:3px solid var(--ink);
+  padding:14px 24px;
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:8px;
+}
+.topbar h1{font-size:18px;font-weight:800;letter-spacing:4px;}
+.topbar .sub{font-size:10px;color:var(--muted);letter-spacing:1px;}
+
+.tabs{
+  display:flex;
+  background:var(--panel);
+  border-bottom:1px solid var(--line-strong);
+}
+.tab{
+  flex:1;
+  text-align:center;
+  padding:11px 0;
+  font-size:12.5px;
+  font-weight:700;
+  letter-spacing:2px;
+  color:var(--muted);
+  cursor:pointer;
+  border-bottom:3px solid transparent;
+  transition:color .15s, border-color .15s, background .15s;
+  user-select:none;
+}
+.tab:hover{background:#fafafa;}
+.tab.active{color:var(--ink);border-bottom-color:var(--ink);}
+
+main{flex:1;padding:20px;max-width:1100px;width:100%;margin:0 auto;}
+
+.view{display:none;}
+.view.active{display:block;}
+
+/* ===== Generic panel ===== */
+.panel{
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+}
+.panel + .panel{margin-top:14px;}
+.panel-head{
+  padding:10px 14px;
+  background:#ececec;
+  border-bottom:1px solid var(--line-strong);
+  font-size:10.5px;
+  font-weight:700;
+  letter-spacing:2px;
+  text-transform:uppercase;
+  color:#444;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+.panel-body{padding:14px;}
+
+/* ===== Manage view layout ===== */
+.manage-grid{
+  display:grid;
+  grid-template-columns:240px 1fr;
+  gap:14px;
+}
+@media (max-width:760px){
+  .manage-grid{grid-template-columns:1fr;}
+}
+
+/* unit tree */
+.unit-list{display:flex;flex-direction:column;}
+.unit-item{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:9px 12px;
+  border-bottom:1px solid var(--line);
+  font-size:12.5px;
+  cursor:pointer;
+  transition:background .12s;
+}
+.unit-item:last-child{border-bottom:none;}
+.unit-item:hover{background:#f7f7f7;}
+.unit-item.active{background:var(--ink);color:#fff;}
+.unit-item.active .unit-count{color:#ccc;}
+.unit-count{font-size:10.5px;color:var(--muted);font-weight:700;}
+.unit-add{
+  display:flex;
+  gap:6px;
+  padding:10px 12px;
+  border-top:1px solid var(--line-strong);
+}
+.unit-add input{flex:1;}
+
+/* question rows */
+.q-row{
+  display:flex;
+  gap:10px;
+  align-items:flex-start;
+  padding:10px 0;
+  border-bottom:1px solid var(--line);
+}
+.q-row:last-child{border-bottom:none;}
+.q-row .q-idx{
+  font-size:10.5px;color:var(--muted);font-weight:700;width:22px;
+  flex-shrink:0;text-align:right;padding-top:3px;
+}
+.q-row .q-body{flex:1;font-size:12.5px;line-height:1.55;word-break:keep-all;}
+.q-row .q-ans{
+  flex-shrink:0;width:30px;height:30px;border-radius:50%;
+  border:1.6px solid var(--line-strong);
+  display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:800;
+}
+.q-ans.o{color:var(--o-color);}
+.q-ans.x{color:var(--x-color);}
+.q-row .q-actions{display:flex;gap:6px;flex-shrink:0;}
+
+.empty{
+  padding:36px 14px;
+  text-align:center;
+  color:var(--muted);
+  font-size:12.5px;
+  line-height:1.7;
+}
+
+/* ===== Forms ===== */
+label{
+  display:block;
+  font-size:10px;font-weight:700;letter-spacing:1.5px;
+  color:#555;text-transform:uppercase;margin-bottom:5px;
+}
+input[type=text], input[type=number], textarea, select{
+  width:100%;
+  font-family:inherit;
+  font-size:12.5px;
+  padding:8px 10px;
+  border:1px solid var(--line-strong);
+  border-radius:var(--radius);
+  background:#fff;
+  color:var(--ink);
+}
+textarea{resize:vertical;min-height:70px;line-height:1.5;}
+input:focus, textarea:focus, select:focus{outline:2px solid #111;outline-offset:1px;}
+
+.field{margin-bottom:12px;}
+.field-row{display:flex;gap:10px;}
+.field-row > .field{flex:1;}
+
+.radio-group{display:flex;gap:10px;}
+.radio-opt{
+  flex:1;
+  border:1.6px solid var(--line-strong);
+  border-radius:var(--radius);
+  padding:9px;
+  text-align:center;
+  font-weight:800;
+  font-size:14px;
+  cursor:pointer;
+  user-select:none;
+  transition:background .12s, color .12s, border-color .12s;
+}
+.radio-opt input{display:none;}
+.radio-opt.sel-o.checked{background:var(--ink);color:#fff;border-color:var(--ink);}
+.radio-opt.sel-x.checked{background:#fff;color:var(--ink);border-color:var(--ink);box-shadow:inset 0 0 0 1.6px var(--ink);}
+
+/* ===== Buttons ===== */
+button{
+  font-family:inherit;
+  font-size:12px;
+  font-weight:700;
+  letter-spacing:1px;
+  padding:9px 16px;
+  border:1.6px solid var(--ink);
+  border-radius:var(--radius);
+  background:#fff;
+  color:var(--ink);
+  cursor:pointer;
+  transition:background .12s, color .12s;
+}
+button:hover{background:#f0f0f0;}
+button.primary{background:var(--ink);color:#fff;}
+button.primary:hover{background:#333;}
+button.ghost{border-color:var(--line-strong);color:#555;}
+button.ghost:hover{background:#f5f5f5;}
+button.small{padding:5px 10px;font-size:10.5px;}
+button.danger{border-color:#a33;color:#a33;}
+button.danger:hover{background:#fdf0f0;}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;}
+
+/* ===== Generate view ===== */
+.unit-check-list{display:flex;flex-direction:column;}
+.unit-check{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:10px 12px;
+  border-bottom:1px solid var(--line);
+  font-size:12.5px;
+}
+.unit-check:last-child{border-bottom:none;}
+.unit-check input[type=checkbox]{width:16px;height:16px;flex-shrink:0;}
+.unit-check .uname{flex:1;}
+.unit-check .ucount{font-size:10.5px;color:var(--muted);font-weight:700;}
+.unit-check .ucount-input{width:70px;flex-shrink:0;}
+.unit-check.disabled{opacity:.4;}
+
+.summary-bar{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:12px 14px;
+  font-size:12.5px;
+  font-weight:700;
+}
+.summary-bar .num{font-size:18px;}
+
+/* ===== Toast ===== */
+.toast{
+  position:fixed;bottom:20px;left:50%;transform:translateX(-50%);
+  background:var(--ink);color:#fff;
+  padding:10px 20px;border-radius:var(--radius);
+  font-size:12.5px;font-weight:700;letter-spacing:1px;
+  opacity:0;pointer-events:none;
+  transition:opacity .2s, transform .2s;
+  z-index:200;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(-6px);}
+
+.hint{font-size:11px;color:var(--muted);line-height:1.6;margin-top:6px;}
+.file-input-wrap{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+#bulkFile{display:none;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="topbar">
+    <h1>OX 시험지 메이커</h1>
+    <div class="sub">고1 통합과학 · 문제 은행 &amp; 출제 도구</div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" data-view="manage">문제 관리</div>
+    <div class="tab" data-view="generate">시험지 출제</div>
+  </div>
+
+  <main>
+
+    <!-- ============ 문제 관리 ============ -->
+    <section id="view-manage" class="view active">
+      <div class="manage-grid">
+
+        <!-- 단원 목록 -->
+        <div class="panel">
+          <div class="panel-head">단원</div>
+          <div id="unitList" class="unit-list"></div>
+          <div class="unit-add">
+            <input type="text" id="newUnitName" placeholder="새 단원명 입력">
+            <button class="small" onclick="addUnit()">추가</button>
+          </div>
+        </div>
+
+        <!-- 문제 목록 + 입력 -->
+        <div>
+          <div class="panel">
+            <div class="panel-head">
+              <span id="currentUnitLabel">단원을 선택하세요</span>
+              <span id="currentUnitCount" class="unit-count"></span>
+            </div>
+            <div id="questionList" class="panel-body"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">새 문제 추가</div>
+            <div class="panel-body">
+              <div class="field">
+                <label>문제 내용 (OX 진술문)</label>
+                <textarea id="newQText" placeholder="예: 지각에서 질량비가 가장 큰 원소는 산소(O)이다."></textarea>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label>정답</label>
+                  <div class="radio-group">
+                    <label class="radio-opt sel-o checked" id="optO">
+                      <input type="radio" name="newAns" value="O" checked> O
+                    </label>
+                    <label class="radio-opt sel-x" id="optX">
+                      <input type="radio" name="newAns" value="X"> X
+                    </label>
+                  </div>
+                </div>
+                <div class="field" style="flex:2">
+                  <label>해설 (선택)</label>
+                  <input type="text" id="newQExplain" placeholder="정답/오답 이유 메모">
+                </div>
+              </div>
+              <div class="btn-row">
+                <button class="primary" onclick="addQuestion()">문제 추가</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">일괄 등록</div>
+            <div class="panel-body">
+              <div class="field">
+                <label>한 줄에 한 문제씩, 형식: <code>문제내용 | O 또는 X | 해설(선택)</code></label>
+                <textarea id="bulkText" placeholder="규산염 광물은 산소와 규소로 이루어진 사면체를 기본 단위체로 한다. | O
+화강암은 어두운 색을 띠는 대표적인 화성암이다. | X | 화강암은 밝은 색의 화성암이다"></textarea>
+                <div class="hint">현재 선택된 단원에 일괄 추가됩니다. 구분자 <b>|</b> 기준으로 문제 / 정답 / 해설을 나눕니다.</div>
+              </div>
+              <div class="btn-row">
+                <button onclick="bulkAdd()">일괄 추가</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">데이터 백업</div>
+            <div class="panel-body">
+              <div class="file-input-wrap">
+                <button class="ghost" onclick="exportData()">JSON 내보내기</button>
+                <button class="ghost" onclick="document.getElementById('importFile').click()">JSON 가져오기</button>
+                <input type="file" id="importFile" accept=".json" onchange="importData(event)">
+                <span class="hint">가져오기는 현재 데이터를 덮어씁니다.</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 시험지 출제 ============ -->
+    <section id="view-generate" class="view">
+      <div class="panel">
+        <div class="panel-head">시험지 정보</div>
+        <div class="panel-body">
+          <div class="field-row">
+            <div class="field">
+              <label>시험지 제목</label>
+              <input type="text" id="genTitle" value="O / X 테스트">
+            </div>
+            <div class="field">
+              <label>메타 정보 (헤더 우측 표기)</label>
+              <input type="text" id="genMeta" value="고1 통합과학">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">단원 선택 &amp; 출제 문항 수</div>
+        <div id="genUnitList" class="unit-check-list"></div>
+        <div class="summary-bar">
+          <span>총 출제 문항</span>
+          <span class="num"><span id="genTotal">0</span>문항</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-body btn-row">
+          <button class="primary" onclick="generateTest()">시험지 생성하기</button>
+          <button class="ghost" onclick="selectAllUnits(true)">전체 선택</button>
+          <button class="ghost" onclick="selectAllUnits(false)">전체 해제</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
